@@ -1,21 +1,19 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/dark_mode.svg">
-  <img alt="Sebastian Mayorga - Presales Solution Architect at HPE, moving into ML and AI engineering" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/light_mode.svg">
+  <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/hero-narrow-dark.svg">
+  <source media="(max-width: 767px)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/hero-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/hero-dark.svg">
+  <img alt="Sebastián Mayorga, Presales Solution Architect at HPE Mexico, moving into data science and ML" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/hero-light.svg">
 </picture>
 
-## ~/projects
+**[LinkedIn](https://www.linkedin.com/in/sebastianmayorga)** · **[YouTube](https://www.youtube.com/@sebastianmayorga1159)** · **[Email](mailto:sebastian.mayorgacas@gmail.com)**
 
-**[`monocular-drone-slam`](https://github.com/SebMay99/ORB-SLAM2_robot_localization)** — `C++` `ROS` `OpenCV`  
-Two-year undergraduate research on SLAM for autonomous monocular drones. C++ scale estimation algorithm using EKF and PID control, real-time camera stream analysis, 70-page thesis.
+## Projects
 
-**[`house-price-predictor`](https://github.com/SebMay99/price-prediction-regression)** — `Python` `Streamlit` `Plotly`  
-Regression on the Ames Housing dataset behind a Streamlit app: feature engineering, model comparison and interactive predictions.
-
-**[`magic-gamma-ml_classification`](https://github.com/SebMay99/magic-gamma-ml_classification)** — `Python` `scikit-learn`  
-Gamma vs. hadron event classification on the MAGIC telescope dataset. Five algorithms compared, ~87% accuracy after grid search optimization.
-
-**[`pid-magnetic-levitator`](https://github.com/SebMay99/pid-magnetic-levitator)** — `Arduino` `C++` `PCB`  
-Magnetic levitation driven by a discrete PID controller. Hall effect feedback loop, custom PCB driver, dual-microcontroller architecture and an LCD/keypad UI.
-
-**[`finance-analytics-dashboard`](https://github.com/SebMay99/finance-analytics-dashboard)** — `Python` `Streamlit` `Excel`  
-Turns Excel P&L models into interactive dashboards for fast cost, revenue and margin analysis across business segments.
+<p>
+<a href="https://github.com/SebMay99/ORB-SLAM2_robot_localization"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/slam-dark.svg"><img width="420" alt="monocular-drone-slam: undergraduate research on SLAM for autonomous drones" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/slam-light.svg"></picture></a>
+<a href="https://github.com/SebMay99/Obstacle-detection-using-OpenCV"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/obstacles-dark.svg"><img width="420" alt="drone-obstacle-detection: real-time obstacle detection with OpenCV and ROS" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/obstacles-light.svg"></picture></a>
+<a href="https://github.com/SebMay99/price-prediction-regression"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/house-prices-dark.svg"><img width="420" alt="house-price-predictor: regression on the Ames Housing dataset" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/house-prices-light.svg"></picture></a>
+<a href="https://github.com/SebMay99/magic-gamma-ml_classification"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/magic-gamma-dark.svg"><img width="420" alt="magic-gamma-classification: gamma vs. hadron event classification" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/magic-gamma-light.svg"></picture></a>
+<a href="https://github.com/SebMay99/finance-analytics-dashboard"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/finance-dark.svg"><img width="420" alt="finance-analytics-dashboard: interactive dashboards from Excel P&amp;L models" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/finance-light.svg"></picture></a>
+<a href="https://github.com/SebMay99/pid-magnetic-levitator"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/levitator-dark.svg"><img width="420" alt="pid-magnetic-levitator: magnetic levitation with a discrete PID controller" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/levitator-light.svg"></picture></a>
+</p>

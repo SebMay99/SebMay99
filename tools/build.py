@@ -1,290 +1,176 @@
-"""Render the neofetch profile block.
+"""Build the SVG images used by the profile README.
 
-Reads the ASCII art from tools/art.txt and the fields from tools/info.txt,
-lays the fields out with dot leaders so every value ends on the same column,
-and writes three things:
+Edit PROFILE or PROJECTS below, then run:
 
-    tools/block.txt   plain text version of the block
-    light_mode.svg    coloured block for the light GitHub theme
-    dark_mode.svg     coloured block for the dark GitHub theme
-
-The README embeds the two SVGs through a <picture> element. Rendering to SVG
-instead of a fenced code block is what buys real colours: GitHub's syntax
-highlighter will not reliably tint `Key: value` pairs that sit to the right of
-ASCII art, but an SVG owns every glyph's colour.
-
-Usage:
+    pip install pillow
     python tools/build.py
+
+Everything lands in assets/, once per GitHub theme. README.md is not generated:
+if a project is added, removed or renamed, update its link there too.
+
+The portrait is a halftone made of vector dots, so it does not depend on the
+fonts a visitor has. Dot size follows brightness in the dark theme and darkness
+in the light theme, which keeps it a positive image in both.
 """
 
 import os
-import sys
 from xml.sax.saxutils import escape
 
-GAP = 4
-MIN_DOTS = 2
-
-FONT = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
-FONT_SIZE = 12
-LINE_HEIGHT = 14.5
-
-# The art gets its own, much smaller size so it can carry four times the
-# columns in the same physical space. Keep ART_LINE_HEIGHT / (ART_FONT_SIZE *
-# ADVANCE) in step with --aspect in asciify.py, otherwise the portrait comes
-# out stretched. Blocks are drawn a touch taller than the line so consecutive
-# rows meet instead of leaving seams.
-ART_FONT_SIZE = 7
-ART_LINE_HEIGHT = 7.0
-
-PADDING = 12
-# Pixel gutter between the two columns, since they no longer share a grid.
-GUTTER = 22
-
-# Ramp characters in asciify.py, mapped to the shade classes below.
-SHADES = {"░": 0, "▒": 1, "▓": 2, "█": 3}
-# Widest plausible advance for a monospace glyph, as a fraction of the size.
-# Only used to size the canvas: the font's own metrics keep the columns aligned.
-ADVANCE = 0.615
+from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ART = os.path.join(ROOT, "tools", "art.txt")
-INFO = os.path.join(ROOT, "tools", "info.txt")
-BLOCK = os.path.join(ROOT, "tools", "block.txt")
+OUT = os.path.join(ROOT, "assets")
+PORTRAIT = os.path.join(ROOT, "tools", "portrait.png")  # background is transparent
+
+NAME = "Sebastián Mayorga"
+PROMPT = "seb@thinkpad"
+
+# (label, value) rows; None is a gap.
+PROFILE = [
+    ("Host", "HPE Mexico, Hybrid Cloud"),
+    ("Kernel", "Presales Solution Architect"),
+    ("Shell", "Mechatronics Eng. → Data Science / ML"),
+    ("Uptime", "27 years"),
+    ("Locale", "Mérida, Mexico"),
+    None,
+    ("OS", "Arch (Omarchy + Hyprland), Windows 11"),
+    ("IDE", "VSCode, Neovim, Claude Code"),
+    ("Code", "Python, JavaScript, SQL, C/C++, Bash"),
+    ("Speaks", "Spanish, English, Japanese (JLPT N4)"),
+    None,
+    ("Plays", "PC gaming, emulation, 3DS / PS Vita"),
+    ("Tinkers", "Linux ricing, self-hosting, PC building"),
+    ("Offline", "Guitar, film photography, D&D"),
+]
+
+# (file name, title, description lines, stack)
+PROJECTS = [
+    ("slam", "monocular-drone-slam",
+     ["Undergraduate research on SLAM for autonomous", "drones: C++ scale estimation, EKF and PID."],
+     ["C++", "ROS", "OpenCV"]),
+    ("obstacles", "drone-obstacle-detection",
+     ["Real-time detection of rectangular obstacles", "that feeds movement commands to a drone."],
+     ["Python", "OpenCV", "ROS"]),
+    ("house-prices", "house-price-predictor",
+     ["Regression on the Ames Housing dataset, with", "model comparison and an interactive app."],
+     ["Python", "XGBoost", "Streamlit"]),
+    ("magic-gamma", "magic-gamma-classification",
+     ["Gamma vs. hadron events from the MAGIC", "telescope. Five models compared, ~87% accuracy."],
+     ["Python", "scikit-learn"]),
+    ("finance", "finance-analytics-dashboard",
+     ["Turns Excel P&L models into interactive cost,", "revenue and margin dashboards."],
+     ["Python", "Streamlit", "Plotly"]),
+    ("levitator", "pid-magnetic-levitator",
+     ["Floats a magnet with a discrete PID loop, a", "Hall effect sensor and a custom PCB driver."],
+     ["Arduino", "C++", "PCB"]),
+]
 
 THEMES = {
-    "light_mode.svg": {
-        # Four shades of ink for the portrait: light stipple through solid.
-        "art0": "#ced5dd",
-        "art1": "#9aa3ad",
-        "art2": "#6a737d",
-        "art3": "#3c434b",
-        "user": "#1a7f37",
-        "section": "#0969da",
-        "key": "#8250df",
-        "value": "#1f2328",
-        "punct": "#8c959f",
-        "rule": "#afb8c1",
-        "dots": "#d1d9e0",
-    },
-    "dark_mode.svg": {
-        "art0": "#3f4650",
-        "art1": "#5f6b76",
-        "art2": "#8a95a1",
-        "art3": "#b7c2cd",
-        "user": "#3fb950",
-        "section": "#58a6ff",
-        "key": "#a371f7",
-        "value": "#c9d1d9",
-        "punct": "#6e7681",
-        "rule": "#484f58",
-        "dots": "#373e47",
-    },
+    "dark": dict(panel="#151b23", border="#30363d", text="#e6edf3",
+                 muted="#9198a1", accent="#a371f7", prompt="#3fb950", title="#58a6ff",
+                 dot_top="#d2a8ff", dot_bottom="#58a6ff"),
+    "light": dict(panel="#f6f8fa", border="#d1d9e0", text="#1f2328",
+                  muted="#59636e", accent="#8250df", prompt="#1a7f37", title="#0969da",
+                  dot_top="#6639ba", dot_bottom="#0969da"),
 }
 
-TITLE = "Sebastian Mayorga - neofetch profile card"
+MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
+SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 
-BLANK = ("blank", "", "")
-
-
-def read(path):
-    with open(path, encoding="utf-8") as handle:
-        return handle.read()
+CROP = (75, 38, 395, 398)
+COLUMNS = 80
 
 
-def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(text)
+def portrait(theme, x, y, width):
+    """Return the portrait as one path of round dots, plus its height."""
+    image = Image.open(PORTRAIT).convert("RGBA").crop(CROP)
+    rows = round(COLUMNS * image.height / image.width)
+    alpha = image.getchannel("A").resize((COLUMNS, rows), Image.LANCZOS)
+    grey = ImageOps.autocontrast(image.convert("L"), cutoff=(1, 3), mask=image.getchannel("A").point(lambda a: 255 * (a > 128)))
+    grey = grey.resize((COLUMNS, rows), Image.LANCZOS)
+
+    step = width / COLUMNS
+    parts = []
+    for row in range(rows):
+        # Shrink the last rows so the shirt fades out instead of being cut.
+        fade = min(1, (rows - row) / 14)
+        for col in range(COLUMNS):
+            cover = alpha.getpixel((col, row)) / 255
+            if cover < 0.35:
+                continue
+            light = grey.getpixel((col, row)) / 255
+            tone = light ** 0.85 if theme == "dark" else (1 - light) ** 0.9
+            radius = step * (0.13 + 0.43 * tone) * cover * fade
+            if radius < 0.25:
+                continue
+            cx, cy = x + (col + 0.5) * step, y + (row + 0.5) * step
+            parts.append("M%.1f %.1fa%.2f %.2f 0 1 0 %.2f 0a%.2f %.2f 0 1 0-%.2f 0"
+                         % (cx - radius, cy, radius, radius, 2 * radius, radius, radius, 2 * radius))
+    return '<path fill="url(#dots)" d="%s"/>' % "".join(parts), rows * step
 
 
-def parse_info(text):
-    """Turn info.txt into (kind, label, value) rows.
-
-    Blank line           -> spacer
-    Line starting with @ -> section header
-    label|value          -> field
-    """
-    items = []
-    for number, raw in enumerate(text.splitlines(), start=1):
-        line = raw.strip()
-        if not line:
-            items.append(BLANK)
-        elif line.startswith("@"):
-            items.append(("header", line[1:].strip(), ""))
-        elif "|" in line:
-            label, value = line.split("|", 1)
-            items.append(("field", label.strip(), value.strip()))
-        else:
-            sys.exit("info.txt:%d: expected '@header', 'label|value' or a blank line" % number)
-    return items
+def text(x, y, value, fill, size, family=MONO, weight=400):
+    return ('<text x="%g" y="%g" fill="%s" font-size="%g" font-weight="%d" font-family="%s">%s</text>'
+            % (x, y, fill, size, weight, family, escape(value)))
 
 
-def prefix(label):
-    return "- %s: " % label
-
-
-def info_width(items):
-    widths = [
-        len(prefix(label)) + 1 + len(value) + MIN_DOTS
-        for kind, label, value in items
-        if kind == "field"
-    ]
-    return max(widths, default=0)
-
-
-def info_segments(items):
-    """Lay the fields out as coloured segments, values right-aligned."""
-    width = info_width(items)
-    rows = []
-
-    for index, (kind, label, value) in enumerate(items):
-        if kind == "blank":
-            rows.append([])
-            continue
-
-        if kind == "header":
-            # The first header is the user@host line, the rest are section rules.
-            if index == 0:
-                segments = [(label, "user")]
-                used = len(label)
-            else:
-                segments = [("- ", "punct"), (label, "section")]
-                used = 2 + len(label)
-            segments.append((" " + "-" * max(1, width - used - 1), "rule"))
-            rows.append(segments)
-            continue
-
-        head = prefix(label)
-        dots = "." * max(MIN_DOTS, width - len(head) - 1 - len(value))
-        rows.append(
-            [
-                ("- ", "punct"),
-                ("%s:" % label, "key"),
-                (" %s " % dots, "dots"),
-                (value, "value"),
-            ]
-        )
-
-    return rows
-
-
-def text_of(row):
-    return "".join(text for text, _ in row)
-
-
-def trim(lines):
-    while lines and not lines[0].strip():
-        lines.pop(0)
-    while lines and not lines[-1].strip():
-        lines.pop()
-    return lines
-
-
-def art_runs(line):
-    """Group a line of art into runs of one shade, so each gets its own colour.
-
-    Colouring the shades separately is what puts tone in the portrait: the glyph
-    carries the coverage and the fill carries the brightness, which together
-    read as many more levels than four flat characters would.
-    """
-    runs = []
-    for char in line:
-        shade = SHADES.get(char)
-        cls = "art%d" % shade if shade is not None else "art0"
-        if runs and runs[-1][1] == cls:
-            runs[-1][0].append(char)
-        else:
-            runs.append(([char], cls))
-    return [("".join(chars), cls) for chars, cls in runs]
-
-
-def text_line(x, y, segments):
-    spans = "".join(
-        '<tspan class="%s">%s</tspan>' % (cls, escape(text)) for text, cls in segments if text
-    )
-    return '    <text x="%.1f" y="%.1f">%s</text>' % (x, y, spans)
-
-
-def render_svg(art, info, colors):
-    """Draw the art and the info as two independent text columns.
-
-    They do not share a font size on purpose. The art is a picture, so it gets a
-    small size and many columns; the info has to stay readable, so it keeps a
-    normal one. Laying them out as separate blocks at fixed x positions also
-    means the art's glyph metrics cannot shift the info column.
-    """
-    art_columns = max((len(line) for line in art), default=0)
-    art_x_width = art_columns * ART_FONT_SIZE * ADVANCE
-    info_columns = max((len(text_of(row)) for row in info), default=0)
-
-    info_x = PADDING + art_x_width + GUTTER
-    width = round(info_x + info_columns * FONT_SIZE * ADVANCE) + PADDING
-    height = round(
-        max(len(art) * ART_LINE_HEIGHT, len(info) * LINE_HEIGHT)
-    ) + 2 * PADDING
-
-    styles = "\n".join(
-        "      .%s { fill: %s; }" % (name, color) for name, color in sorted(colors.items())
-    )
-
-    lines = []
-    for index, line in enumerate(art):
-        if not line.strip():
-            continue
-        y = PADDING + ART_LINE_HEIGHT * (index + 1)
-        lines.append(text_line(PADDING, y, art_runs(line)))
-
-    for index, row in enumerate(info):
-        if not text_of(row).strip():
-            continue
-        y = PADDING + LINE_HEIGHT * (index + 1) - 4
-        lines.append(text_line(info_x, y, row))
-
-    # The art uses block-element characters, so state the encoding rather than
-    # leaving a consumer to guess it.
-    return """<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" \
-viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
-  <title id="title">{title}</title>
-  <style>
-    text {{
-      font-family: {font};
-      font-size: {size}px;
-      white-space: pre;
-      dominant-baseline: alphabetic;
-    }}
-    .art0, .art1, .art2, .art3 {{ font-size: {art_size}px; }}
-{styles}
-  </style>
-  <g xml:space="preserve">
-{lines}
-  </g>
+def svg(width, height, label, body, colors):
+    return """<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">
+<defs><linearGradient id="dots" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient></defs>
+<rect x="0.5" y="0.5" width="{rw}" height="{rh}" rx="10" fill="{panel}" stroke="{border}"/>
+{body}
 </svg>
-""".format(
-        width=width,
-        height=height,
-        title=escape(TITLE),
-        font=FONT,
-        size=FONT_SIZE,
-        art_size=ART_FONT_SIZE,
-        styles=styles,
-        lines="\n".join(lines),
-    )
+""".format(w=width, h=height, rw=width - 1, rh=height - 1, label=escape(label, {'"': "&quot;"}),
+           a=colors["dot_top"], b=colors["dot_bottom"], panel=colors["panel"],
+           border=colors["border"], body="\n".join(body))
+
+
+def hero(theme, narrow):
+    c = THEMES[theme]
+    line = 22
+    info_height = sum(line if row else line / 2 for row in PROFILE)
+    if narrow:
+        width, art_width = 420, 230
+        art, art_height = portrait(theme, (width - art_width) / 2, 22, art_width)
+        x, y, size, column = 22, 22 + art_height + 36, 13, 68
+        height = round(y + 40 + info_height + 6)
+    else:
+        width, height, art_width = 846, 400, 316
+        art, art_height = portrait(theme, 26, 24, art_width)
+        x, size, column = 384, 14, 84
+        y = 62
+
+    body = [art, text(x, y, NAME, c["text"], 24, SANS, 600),
+            text(x, y + 24, PROMPT, c["prompt"], size)]
+    y += 54
+    for row in PROFILE:
+        if row is None:
+            y += line / 2
+            continue
+        body.append(text(x, y, row[0], c["accent"], size))
+        body.append(text(x + column, y, row[1], c["text"], size))
+        y += line
+    return svg(width, max(height, round(y)), NAME + ", Presales Solution Architect at HPE Mexico", body, c)
+
+
+def card(theme, title, lines, stack):
+    c = THEMES[theme]
+    body = [text(20, 34, title, c["title"], 16, MONO, 600)]
+    for index, value in enumerate(lines):
+        body.append(text(20, 62 + 20 * index, value, c["text"], 14, SANS))
+    body.append(text(20, 116, "  ·  ".join(stack).replace("  ", "\u00a0"), c["muted"], 12.5))
+    return svg(420, 136, title + ": " + " ".join(lines), body, c)
 
 
 def main():
-    art = trim(read(ART).splitlines())
-    info = info_segments(parse_info(read(INFO)))
-
-    art_width = max((len(line) for line in art), default=0)
-    merged = []
-    for i in range(max(len(art), len(info))):
-        left = (art[i] if i < len(art) else "").ljust(art_width + GAP)
-        right = text_of(info[i]) if i < len(info) else ""
-        merged.append((left + right).rstrip())
-    write(BLOCK, "\n".join(merged) + "\n")
-
-    for name, colors in THEMES.items():
-        write(os.path.join(ROOT, name), render_svg(art, info, colors))
+    os.makedirs(OUT, exist_ok=True)
+    for theme in THEMES:
+        files = {"hero": hero(theme, False), "hero-narrow": hero(theme, True)}
+        for name, title, lines, stack in PROJECTS:
+            files[name] = card(theme, title, lines, stack)
+        for name, content in files.items():
+            with open(os.path.join(OUT, "%s-%s.svg" % (name, theme)), "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(content)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@
 <text x="28" y="198" fill="#8250df" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Locale</text>
 <text x="120" y="198" fill="#1f2328" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Mérida, Mexico</text>
 <text x="28" y="232.5" fill="#8250df" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">OS</text>
-<text x="120" y="232.5" fill="#1f2328" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Arch (Omarchy + Hyprland), Windows 11</text>
+<text x="120" y="232.5" fill="#1f2328" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Ubuntu, Windows 11</text>
 <text x="28" y="255.5" fill="#8250df" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">IDE</text>
 <text x="120" y="255.5" fill="#1f2328" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">VSCode, Neovim, Claude Code</text>
 <text x="28" y="278.5" fill="#8250df" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Code</text>

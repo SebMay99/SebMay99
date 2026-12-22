@@ -33,7 +33,7 @@ PROFILE = [
     ("Uptime", "27 years"),
     ("Locale", "Mérida, Mexico"),
     None,
-    ("OS", "Arch (Omarchy + Hyprland), Windows 11"),
+    ("OS", "Ubuntu, Windows 11"),
     ("IDE", "VSCode, Neovim, Claude Code"),
     ("Code", "Python, JavaScript, SQL, C/C++, Bash"),
     ("Speaks", "Spanish, English, Japanese (JLPT N5)"),

@@ -36,7 +36,7 @@ PROFILE = [
     ("OS", "Arch (Omarchy + Hyprland), Windows 11"),
     ("IDE", "VSCode, Neovim, Claude Code"),
     ("Code", "Python, JavaScript, SQL, C/C++, Bash"),
-    ("Speaks", "Spanish, English, Japanese (JLPT N4)"),
+    ("Speaks", "Spanish, English, Japanese (JLPT N5)"),
     None,
     ("Plays", "PC gaming, emulation, 3DS / PS Vita"),
     ("Tinkers", "Linux ricing, self-hosting, PC building"),

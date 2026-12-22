@@ -125,24 +125,23 @@ def svg(width, height, label, body, colors):
            border=colors["border"], body="\n".join(body))
 
 
-def hero(theme, narrow):
-    c = THEMES[theme]
-    line = 22
-    info_height = sum(line if row else line / 2 for row in PROFILE)
-    if narrow:
-        width, art_width = 420, 230
-        art, art_height = portrait(theme, (width - art_width) / 2, 22, art_width)
-        x, y, size, column = 22, 22 + art_height + 36, 13, 68
-        height = round(y + 40 + info_height + 6)
-    else:
-        width, height, art_width = 846, 400, 316
-        art, art_height = portrait(theme, 26, 24, art_width)
-        x, size, column = 384, 14, 84
-        y = 62
+# The portrait and the info are separate images on purpose. Side by side they
+# fill the README column, and on a phone they wrap. A max-width media query on
+# <source> does not work for this: GitHub rewrites the prefers-color-scheme
+# sources and drops the width condition, so desktops get the phone layout.
+def portrait_card(theme):
+    width, height, art_width = 330, 400, 306
+    _, art_height = portrait(theme, 0, 0, art_width)
+    art, _ = portrait(theme, (width - art_width) / 2, (height - art_height) / 2, art_width)
+    return svg(width, height, "Portrait of " + NAME, [art], THEMES[theme])
 
-    body = [art, text(x, y, NAME, c["text"], 24, SANS, 600),
-            text(x, y + 24, PROMPT, c["prompt"], size)]
-    y += 54
+
+def info_card(theme):
+    c = THEMES[theme]
+    x, size, column, line = 28, 15, 92, 23
+    body = [text(x, 48, NAME, c["text"], 25, SANS, 600),
+            text(x, 73, PROMPT, c["prompt"], size)]
+    y = 106
     for row in PROFILE:
         if row is None:
             y += line / 2
@@ -150,7 +149,7 @@ def hero(theme, narrow):
         body.append(text(x, y, row[0], c["accent"], size))
         body.append(text(x + column, y, row[1], c["text"], size))
         y += line
-    return svg(width, max(height, round(y)), NAME + ", Presales Solution Architect at HPE Mexico", body, c)
+    return svg(506, 400, NAME + ", Presales Solution Architect at HPE Mexico", body, c)
 
 
 def card(theme, title, lines, stack):
@@ -159,13 +158,13 @@ def card(theme, title, lines, stack):
     for index, value in enumerate(lines):
         body.append(text(20, 62 + 20 * index, value, c["text"], 14, SANS))
     body.append(text(20, 116, "  ·  ".join(stack).replace("  ", "\u00a0"), c["muted"], 12.5))
-    return svg(420, 136, title + ": " + " ".join(lines), body, c)
+    return svg(418, 136, title + ": " + " ".join(lines), body, c)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     for theme in THEMES:
-        files = {"hero": hero(theme, False), "hero-narrow": hero(theme, True)}
+        files = {"portrait": portrait_card(theme), "info": info_card(theme)}
         for name, title, lines, stack in PROJECTS:
             files[name] = card(theme, title, lines, stack)
         for name, content in files.items():

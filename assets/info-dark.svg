@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="506" height="400" viewBox="0 0 506 400" role="img" aria-label="Sebastián Mayorga, Presales Solution Architect at HPE Mexico">
+<defs><linearGradient id="dots" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d2a8ff"/><stop offset="1" stop-color="#58a6ff"/></linearGradient></defs>
+<rect x="0.5" y="0.5" width="505" height="399" rx="10" fill="#151b23" stroke="#30363d"/>
+<text x="28" y="48" fill="#e6edf3" font-size="25" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">Sebastián Mayorga</text>
+<text x="28" y="73" fill="#3fb950" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">seb@thinkpad</text>
+<text x="28" y="106" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Host</text>
+<text x="120" y="106" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">HPE Mexico, Hybrid Cloud</text>
+<text x="28" y="129" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Kernel</text>
+<text x="120" y="129" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Presales Solution Architect</text>
+<text x="28" y="152" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Shell</text>
+<text x="120" y="152" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Mechatronics Eng. → Data Science / ML</text>
+<text x="28" y="175" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Uptime</text>
+<text x="120" y="175" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">27 years</text>
+<text x="28" y="198" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Locale</text>
+<text x="120" y="198" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Mérida, Mexico</text>
+<text x="28" y="232.5" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">OS</text>
+<text x="120" y="232.5" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Arch (Omarchy + Hyprland), Windows 11</text>
+<text x="28" y="255.5" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">IDE</text>
+<text x="120" y="255.5" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">VSCode, Neovim, Claude Code</text>
+<text x="28" y="278.5" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Code</text>
+<text x="120" y="278.5" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Python, JavaScript, SQL, C/C++, Bash</text>
+<text x="28" y="301.5" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Speaks</text>
+<text x="120" y="301.5" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Spanish, English, Japanese (JLPT N5)</text>
+<text x="28" y="336" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Plays</text>
+<text x="120" y="336" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">PC gaming, emulation, 3DS / PS Vita</text>
+<text x="28" y="359" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Tinkers</text>
+<text x="120" y="359" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Linux ricing, self-hosting, PC building</text>
+<text x="28" y="382" fill="#a371f7" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Offline</text>
+<text x="120" y="382" fill="#e6edf3" font-size="15" font-weight="400" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace">Guitar, film photography, D&amp;D</text>
+</svg>

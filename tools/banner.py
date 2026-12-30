@@ -1,10 +1,10 @@
-"""Draw assets/dark-tower.gif, the dark-fantasy animation at the top of the README.
+"""Draw assets/tower.gif, the dark-fantasy animation at the top of the README.
 
     pip install pillow numpy
     python tools/banner.py
 
 Six flat colours, drawn at 840x384 and doubled with hard edges. A burning eye
-over a gothic fortress turns its gaze on a lone wizard, under a slow storm.
+over a needle-like tower turns its gaze on a lone wizard, under a slow storm.
 
 Every layer loops: flames scroll whole tiles, embers advance exactly one gap,
 and the storm fades between two copies of itself one loop apart.
@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "assets", "dark-tower.gif")
+OUT = os.path.join(ROOT, "assets", "tower.gif")
 
 # Geometry below is in units of a 560x256 canvas; ZOOM turns units into pixels.
 ZOOM = 1.5
@@ -29,7 +29,7 @@ PALETTE = ["#050305", "#2b0a10", "#7d1609", "#e0480f", "#ff9f2e", "#fff1bd"]
 NIGHT, MAROON, BLOOD, FIRE, AMBER, LIGHT = range(6)
 CLEAR = 6
 
-EYE, EYE_W, EYE_H = (280, 78), 74, 31
+EYE, EYE_W, EYE_H = (280, 56), 50, 23
 WIZARD = (489, 176)  # where the feet stand
 STAFF = (WIZARD[0] - 19, WIZARD[1] - 58)
 
@@ -161,10 +161,10 @@ def eye(f, sky):
     heat = np.where(r < 1.0, iris, ball)
     # Shadow under the lids and a hot, wet edge.
     room = (lid - np.abs(v)) * EYE_H
-    heat *= np.clip(0.35 + room / 9, 0, 1)
+    heat *= np.clip(0.35 + room / 7, 0, 1)
     heat = np.where(room < 1.5, 0.93, heat)
     # Slit pupil with a burning outline. It narrows as the gaze intensifies.
-    width = 5.6 + 1.3 * pulse(f)
+    width = 4.3 + 1.0 * pulse(f)
     slit = (np.abs(ax) / width) + (np.abs(ay) / (EYE_H * 0.90)) ** 1.7
     slit += 0.20 * (sample(FLAMES, Y / 40 + t, X / 60) - 0.5)
     heat = np.where(slit < 1.38, 1.0, heat)
@@ -177,7 +177,7 @@ def eye(f, sky):
     fine = sample(FLAMES, Y / 46 + t * 2, X / 40 + 0.35 * warp)
     side = np.maximum(np.abs(u) - 0.90, 0) * EYE_W
     gap = np.hypot(side * 1.25, np.maximum(np.abs(v) - lid, 0) * EYE_H / above)
-    reach = 9 + 52 * np.clip(lick - 0.22, 0, 1) ** 1.25 + 9 * fine
+    reach = 7 + 40 * np.clip(lick - 0.22, 0, 1) ** 1.25 + 7 * fine
     fire = np.clip(1.10 - gap / reach, 0, 1)
     fire = fire ** 1.15 * (0.62 + 0.55 * fine)
     return np.where(inside, np.clip(heat, 0, 1), np.maximum(sky, fire)), inside
@@ -251,8 +251,19 @@ def draw_lava(d, f):
 
 # --- Fortress --------------------------------------------------------------
 
+def half_width(y):
+    """Profile of the tower: a needle that flares into its roots."""
+    t = max(0.0, (y - 98) / 164)
+    return 10.5 + 11 * t + 38 * t ** 3.2
+
+
+def curve(p0, p1, p2, p3, steps=22):
+    points = bezier(np.array([[p0, p1, p2, p3]], float), np.linspace(0, 1, steps)[None, :])[0]
+    return [tuple(point) for point in points]
+
+
 class Stone:
-    """Collects tower pieces, each with lit edges, onto one canvas."""
+    """Collects mirrored tower pieces, back to front, onto one canvas."""
 
     def __init__(self):
         self.image = Image.new("L", (WIDTH, HEIGHT), 255)
@@ -270,75 +281,108 @@ class Stone:
         for side in (1, -1):
             self.d.line(px([(EYE[0] + side * x, y) for x, y in points]), fill=color, width=width)
 
-    def spire(self, x, top, base, half, edge=BLOOD):
-        """A needle with a collar of thorns and a fluted shaft."""
-        collar = top + (base - top) * 0.36
-        self.piece([(x, top), (x + half * 0.45, collar - 3), (x + half * 1.5, collar - 7), (x + half * 0.95, collar + 3),
-                    (x + half, base), (x - half, base), (x - half * 0.95, collar + 3), (x - half * 1.5, collar - 7),
-                    (x - half * 0.45, collar - 3)], edge)
-        self.line([(x, top + 5), (x, collar)], FIRE if edge == FIRE else BLOOD)
-        if half > 2.6:
-            self.line([(x - half * 0.35, collar + 7), (x - half * 0.35, base)], MAROON)
-            self.line([(x + half * 0.35, collar + 7), (x + half * 0.35, base)], MAROON)
+    def fin(self, tip, shoulder, spread, thick, edge, shade):
+        """A buttress: a blade that leaves the wall in a needle at the top and
+        follows the flare of the tower down to the ground."""
+        levels = np.linspace(shoulder, 262, 12)
+        outer = [(half_width(y) * spread + thick * 0.5, y) for y in levels]
+        inner = [(half_width(y) * spread - thick * (0.5 + 0.9 * (y - shoulder) / 160), y) for y in levels]
+        x = outer[0][0]
+        needle = [(x - thick * 0.95, shoulder - (shoulder - tip) * 0.30), (x - thick * 0.10, tip),
+                  (x - thick * 0.05, shoulder - (shoulder - tip) * 0.42), (x + thick * 0.55, shoulder - (shoulder - tip) * 0.12)]
+        self.piece(needle + outer + inner[::-1], edge)
+        # Lit face, fold and notches down the blade.
+        self.line([(px_ - thick * 0.38, y) for px_, y in outer], shade)
+        self.line([(x - thick * 0.12, tip + 5), (x - thick * 0.38, shoulder)], shade)
+        for i, (nx, y) in enumerate(outer[1:-1]):
+            if i % 2 == 0:  # thorns that point up and out
+                self.piece([(nx - 0.6, y - 1), (nx + 2.6, y - 7), (nx + 0.8, y + 4)], edge)
 
 
 def fortress():
     s = Stone()
-    # Outer walls, stepping down and away from the keep.
-    for x0, x1, y in [(96, 142, 226), (62, 102, 214)]:
-        s.piece([(x0, y), (x1, y + 3), (x1 + 4, 262), (x0, 262)], BLOOD)
-        for x in range(x0 + 2, x1 - 2, 6):  # battlements
-            s.piece([(x, y + 1), (x, y - 4), (x + 3, y - 4), (x + 3, y + 1)], BLOOD)
-    for x, top, base, half in [(140, 200, 262, 3.4), (120, 192, 262, 4.2), (98, 180, 262, 4.6), (80, 186, 262, 3.6), (64, 164, 262, 5.2)]:
-        s.spire(x, top, base, half)
-    # Keep: three tiers, each with a flared, thorned cornice.
-    s.piece([(0, 192), (40, 192), (46, 262), (0, 262)], BLOOD)
-    s.spire(48, 146, 262, 5.4, FIRE)
-    s.piece([(0, 186), (34, 186), (48, 178), (41, 194), (0, 197)], FIRE)
-    s.piece([(0, 152), (26, 152), (33, 188), (0, 188)], BLOOD)
-    s.spire(33, 128, 190, 4.0, FIRE)
-    s.piece([(0, 147), (22, 147), (35, 138), (28, 154), (0, 157)], FIRE)
-    s.piece([(0, 122), (15, 122), (21, 148), (0, 148)], BLOOD)
-    # Flutes and arches on each tier.
-    for x, top, base in [(6, 128, 146), (12, 130, 146), (7, 160, 185), (14, 159, 185), (21, 161, 185), (12, 200, 260), (22, 199, 260), (32, 200, 260)]:
-        s.line([(x, top), (x * 1.08, base)], BLOOD)
-    for x, y, w in [(17, 208, 3.4), (27, 208, 3.4), (17, 228, 3.4), (27, 228, 3.4), (10.5, 166, 2.4), (17.5, 167, 2.4)]:
-        s.line([(x - w, y + 9), (x - w, y + 3), (x, y - 3), (x + w, y + 3), (x + w, y + 9)], BLOOD)
-    # Crown: a cup and two great horns that cradle the eye.
-    s.piece([(0, 113), (20, 112), (44, 101), (64, 82), (76, 54), (80, 32), (87, 58), (84, 82), (72, 103), (52, 118), (30, 127), (0, 130)], FIRE)
-    s.piece([(80, 86), (103, 74), (92, 90), (74, 101)], FIRE)
-    s.piece([(66, 106), (88, 104), (72, 114), (54, 118)], FIRE)
-    s.piece([(46, 119), (62, 125), (42, 126), (30, 127)], FIRE)
-    s.piece([(78, 62), (68, 58), (74, 70)], FIRE)
-    s.piece([(70, 76), (59, 75), (64, 84)], FIRE)
-    s.line([(4, 121), (28, 119), (50, 109), (70, 90), (80, 62), (81, 44)], BLOOD)
-    s.line([(4, 125), (28, 123), (52, 113), (74, 93), (83, 66)], MAROON)
-    for x, y in [(12, 120), (24, 118), (36, 114), (48, 108), (58, 100), (67, 90), (74, 78)]:
-        s.line([(x, y - 3), (x + 1, y + 5)], BLOOD)
+    # Broken outer ring: low, leaning shards around the roots.
+    for x, top, lean, wide in [(150, 232, 5, 5), (138, 218, 4, 5), (127, 226, 4, 5), (114, 206, 4, 6), (101, 219, 3, 6), (91, 194, 3, 6), (80, 208, 2, 6)]:
+        s.piece([(x + lean, top), (x + wide * 0.8, top + 20), (x + wide * 1.5, 262), (x - wide * 1.5, 262), (x - wide * 0.5, top + 22)], BLOOD)
+        s.line([(x + lean, top + 4), (x + wide * 0.1, top + 24), (x - 1, 262)], MAROON)
+    # Buttresses, outermost first, so each taller one stands in front.
+    for tip, shoulder, spread, thick, edge, shade in [
+        (190, 220, 1.42, 7.0, BLOOD, MAROON),
+        (172, 206, 1.26, 6.5, BLOOD, MAROON),
+        (150, 188, 1.12, 6.0, FIRE, BLOOD),
+        (134, 168, 1.00, 5.4, BLOOD, MAROON),
+        (116, 150, 0.90, 5.0, FIRE, BLOOD),
+        (126, 158, 0.70, 4.4, BLOOD, MAROON),
+        (104, 134, 0.72, 4.2, FIRE, BLOOD),
+    ]:
+        s.fin(tip, shoulder, spread, thick, edge, shade)
+    # Core: a faceted blade with a sharp ridge down the middle.
+    levels = np.linspace(100, 262, 14)
+    s.piece([(0, 100)] + [(half_width(y) * 0.52, y) for y in levels] + [(0, 262)], FIRE)
+    for share, color in [(0.36, MAROON), (0.20, BLOOD)]:
+        s.line([(half_width(y) * share, y) for y in levels], color)
+    # Ledges: thorned collars that break the climb at uneven heights.
+    for y, grow, edge in [(222, 1.02, BLOOD), (187, 0.98, FIRE), (158, 0.98, BLOOD)]:
+        w = half_width(y) * grow
+        s.piece([(0, y + 5), (w * 0.5, y + 2), (w * 0.72, y - 4), (w * 0.82, y), (w * 1.02, y - 2), (w * 1.40, y - 11),
+                 (w * 1.16, y + 3), (w * 0.8, y + 6), (w * 0.42, y + 8), (0, y + 13)], edge)
+        s.line([(w * 0.1, y + 8), (w * 0.55, y + 4.5), (w * 1.12, y - 1)], BLOOD if edge == FIRE else MAROON)
+    # Crown: the buttresses run on past the roof as separate blades. The two
+    # longest close around the eye; the rest stop just below it.
+    def blade(base, thick, bend, belly, tip, edge, shade):
+        outer = curve((base + thick, 132), bend, belly, tip)
+        inner = curve(tip, (belly[0] - thick * 1.5, belly[1] + 2), (bend[0] - thick * 1.7, bend[1] + 3), (base - thick, 134))
+        s.piece(outer + inner[1:], edge)
+        s.line([((ox + ix) / 2 + thick * 0.12, (oy + iy) / 2) for (ox, oy), (ix, iy) in zip(outer[2:-2], inner[::-1][2:-2])], shade)
+        return outer, inner
+
+    outer, inner = blade(11, 7.5, (27, 100), (92, 78), (42, 2), FIRE, BLOOD)
+    for i, size in [(6, 9), (9, 12), (12, 12), (15, 9)]:  # thorns outside
+        (x0, y0), (x1, y1) = outer[i - 1], outer[i + 1]
+        s.piece([(x0, y0), (outer[i][0] + size * 0.55, outer[i][1] - size * 1.35), (x1, y1)], FIRE)
+    for i in range(5, 20, 2):  # plates across the horn
+        (ox, oy), (ix, iy) = outer[i], inner[21 - i]
+        s.line([(ix + (ox - ix) * 0.5, iy + (oy - iy) * 0.5), (ox, oy)], BLOOD)
+    blade(10, 3.6, (17, 104), (38, 98), (41, 77), FIRE, BLOOD)
+    blade(7, 3.2, (12, 106), (24, 98), (25, 82), BLOOD, MAROON)
+    blade(4, 2.8, (7, 108), (12, 98), (11, 84), FIRE, BLOOD)
+    s.piece([(0, 90), (2.6, 106), (5, 134), (0, 134)], FIRE)
+    # A last collar ties the blades to the shaft.
+    s.piece([(0, 124), (9, 119), (14, 121), (25, 109), (19, 126), (9, 131), (0, 138)], FIRE)
+    s.line([(1, 131), (10, 125), (19, 119)], BLOOD)
     return np.asarray(s.image)
 
 
-WINDOWS = [(0, 134, 4), (6, 170, 4), (-6, 170, 4), (17, 207, 7), (-17, 207, 7), (27, 207, 7), (-27, 207, 7),
-           (17, 227, 7), (-17, 227, 7), (27, 227, 7), (-27, 227, 7), (48, 186, 4), (-48, 186, 4), (64, 206, 4), (-64, 206, 4),
-           (98, 214, 3), (-98, 214, 3), (120, 224, 3), (-120, 224, 3), (80, 224, 3), (-80, 224, 3)]
+def make_windows():
+    """Many tiny slits, scattered up the tower like embers in coal."""
+    picks = np.random.default_rng(4)
+    windows = []
+    for y in np.arange(123, 246, 5.5):
+        w = half_width(y)
+        for share in (0.28, 0.62, 0.86, 1.06):
+            if picks.random() < 0.42 and share * w > 3.5:
+                windows.append((picks.choice([-1, 1]) * w * share, y + picks.uniform(-1.5, 1.5), 2.0 + 1.4 * (y > 170)))
+    return windows
+
+
+WINDOWS = make_windows()
 
 
 def draw_fortress_lights(d, f):
     for i, (x, y, tall) in enumerate(WINDOWS):
         level = pulse(f, 1 + i % 3, i * 0.37)
-        color = LIGHT if level > 0.55 else AMBER if level > -0.5 else FIRE
+        color = LIGHT if level > 0.6 else AMBER if level > -0.4 else FIRE
         cx, cy = px([(EYE[0] + x, y)])[0]
         cx = round(cx)
-        d.line((cx, cy, cx, cy + tall * ZOOM), fill=color, width=2 if tall > 5 else 1)
-    # The gate: a pointed arch with fire behind a portcullis.
+        d.line((cx, cy, cx, cy + tall * ZOOM), fill=color)
+    # The gate: a tall, narrow wound of fire between the central blades.
     x = EYE[0]
-    d.polygon(px([(x - 8, 258), (x - 8, 226), (x, 212), (x + 8, 226), (x + 8, 258)]), fill=FIRE, outline=AMBER)
-    glow = 3 + pulse(f, 2)
-    d.polygon(px([(x - 5, 258), (x - 5, 236 - glow), (x, 225 - glow), (x + 5, 236 - glow), (x + 5, 258)]), fill=LIGHT)
-    for k in (-5, -2, 2, 5):
-        d.line(px([(x + k, 216 + abs(k) * 1.5), (x + k, 258)]), fill=NIGHT)
-    for y in (228, 236, 244, 252):
-        d.line(px([(x - 7, y), (x + 7, y)]), fill=NIGHT)
+    glow = 2 * pulse(f, 2)
+    d.polygon(px([(x - 8, 262), (x - 6, 236), (x, 206), (x + 6, 236), (x + 8, 262)]), fill=FIRE, outline=AMBER)
+    d.polygon(px([(x - 5, 262), (x - 3, 240 - glow), (x, 220 - glow), (x + 3, 240 - glow), (x + 5, 262)]), fill=LIGHT)
+    for y in (230, 238, 246, 254):
+        d.line(px([(x - 8, y + 2), (x, y - 2), (x + 8, y + 2)]), fill=NIGHT)
+    d.line(px([(x, 208), (x, 262)]), fill=NIGHT)
 
 
 def draw_army(d, f):
@@ -347,7 +391,7 @@ def draw_army(d, f):
         shift = 2 * gap * f / FRAMES * (1 if row else -1)
         for k in range(-3, 560 // gap + 4):
             x = k * gap + shift
-            if 226 < x < 334 or x > 415:
+            if 206 < x < 354 or x > 415:
                 continue
             step = 0.8 * math.sin(2 * math.pi * (f / FRAMES * 2 + (k % 2) / 2))
             h = y + step
@@ -358,7 +402,7 @@ def draw_army(d, f):
 
 
 def draw_torches(d, f):
-    for i, x in enumerate([14, 47, 88, 121, 163, 196, 352, 381, 404]):
+    for i, x in enumerate([14, 47, 88, 121, 163, 190, 366, 385, 404]):
         sway = pulse(f, 2 + i % 2, i * 0.21)
         y = 236 + (i * 5) % 7
         d.line(px([(x, y), (x, 262)]), fill=BLOOD)
@@ -514,8 +558,8 @@ def eye_embers():
         side = -1 if index % 2 else 1
         o = rng.normal(0, 1)
         band = index // 2 % 4
-        sx, sy = EYE[0] + side * rng.uniform(66, 84), EYE[1] + rng.normal(0, 6)
-        rise = [-104, -72, -44, -18][band]
+        sx, sy = EYE[0] + side * rng.uniform(0.95, 1.2) * EYE_W, EYE[1] + rng.normal(0, 5)
+        rise = [-84, -52, -24, 4][band]
         paths.append([(sx, sy), (sx + side * 44, sy + 10 + 5 * o), (sx + side * 118, sy + rise * 0.45 + 7 * o),
                       (sx + side * (215 + 10 * o), sy + rise + 9 * o)])
     return Embers(paths, 3, (0.5, 4.5), (0.10, 0.26, 0.52))

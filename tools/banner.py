@@ -1,62 +1,40 @@
-"""Draw assets/particles.gif, the particle portrait at the top of the README.
+"""Draw assets/planet.gif, the particle animation at the top of the README.
 
     pip install pillow numpy
     python tools/banner.py
 
-One-bit art, drawn at 840x315 and doubled with hard edges. The portrait is
-dithered from tools/portrait.png; hair and shoulders break up into particles
-that stream away, and one stream carries a drone. Particles sit in evenly
-spaced groups on each path and advance exactly one gap per loop, so the GIF
-repeats without a jump.
+Three flat colours, drawn at 840x315 and doubled with hard edges. A dithered
+planet breaks up into particles that stream away, and one stream carries a
+drone. Particles sit in evenly spaced groups on each path and advance exactly
+one gap per loop, and the planet's surface repeats every FOLDS-th of a turn, so
+the GIF repeats without a jump.
 """
 
 import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORTRAIT = os.path.join(ROOT, "tools", "portrait.png")  # background is transparent
-OUT = os.path.join(ROOT, "assets", "particles.gif")
+OUT = os.path.join(ROOT, "assets", "planet.gif")
 
 # Geometry below is in units of a 560x210 canvas; ZOOM turns units into pixels.
 ZOOM = 1.5
 WIDTH, HEIGHT, SCALE = 840, 315, 2
-FRAMES, FRAME_MS = 36, 60
-INK = (236, 238, 242)
+FRAMES, FRAME_MS = 48, 60
+PALETTE = ["#000000", "#eceef2", "#a371f7"]  # background, ink, accent
 
-PHOTO_SCALE = 0.60
-PHOTO_X, PHOTO_Y = 128, -22  # where the photo's corner lands on the canvas
+PLANET, RADIUS = (262, 98), 68
+FOLDS = 7
+RING_TILT, RING_FLATTEN = math.radians(-17), 0.24
 DRONE = (468, 84)
 
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
-rng = np.random.default_rng(99)
-
-
-def load_portrait():
-    """Return brightness and coverage of the portrait, both canvas-sized."""
-    image = Image.open(PORTRAIT).convert("RGBA")
-    solid = image.getchannel("A").point(lambda a: 255 * (a > 128))
-    grey = ImageOps.autocontrast(image.convert("L"), cutoff=(1, 2), mask=solid)
-    # Lift local contrast, so eyes and glasses survive the dithering.
-    grey = grey.filter(ImageFilter.UnsharpMask(radius=14, percent=70, threshold=0))
-    grey = grey.filter(ImageFilter.UnsharpMask(radius=2, percent=130, threshold=0))
-    size = tuple(round(n * PHOTO_SCALE * ZOOM) for n in image.size)
-    corner = (round(PHOTO_X * ZOOM), round(PHOTO_Y * ZOOM))
-    light, cover = Image.new("L", (WIDTH, HEIGHT)), Image.new("L", (WIDTH, HEIGHT))
-    light.paste(grey.resize(size, Image.LANCZOS), corner)
-    cover.paste(image.getchannel("A").resize(size, Image.LANCZOS), corner)
-    return np.asarray(light) / 255.0, np.asarray(cover) / 255.0
-
-
-def still_portrait(light, cover):
-    """Dither the portrait, dissolving it towards the shirt and the left hair."""
-    threshold = (np.tile(BAYER, (HEIGHT // 4 + 1, WIDTH // 4 + 1))[:HEIGHT, :WIDTH] + 0.5) / 16
-    tone = np.clip((light - 0.12) * 1.02, 0, 0.97) ** 1.15
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
-    keep = np.clip((196 - y / ZOOM) / 42.0, 0, 1)
-    return (tone > threshold) & (cover > 0.5) & (rng.random(light.shape) < keep)
+BAYER = np.array([[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26],
+                  [12, 44, 4, 36, 14, 46, 6, 38], [60, 28, 52, 20, 62, 30, 54, 22],
+                  [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
+                  [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]])
+rng = np.random.default_rng(7)
 
 
 def bezier(points, t):
@@ -75,9 +53,10 @@ class Stream:
         self.phase = rng.random((count, 1))
         self.length = rng.uniform(*length, (count, copies))
         self.fade_in = fade_in
+        self.tint = rng.random(count)
         self.wobble = rng.random((count, 1))
 
-    def draw(self, d, f):
+    def draw(self, d, f, accent=0.0):
         slots = np.arange(self.copies)[None, :]
         t = ((slots + self.phase + f / FRAMES) / self.copies) % 1
         here = bezier(self.paths, t)
@@ -89,54 +68,82 @@ class Stream:
         here *= ZOOM
         tail = here + step * self.length[..., None]
         for i, j in np.argwhere(t >= self.fade_in * self.wobble ** 0.6):
-            d.line((tuple(here[i, j]), tuple(tail[i, j])), fill=1)
+            d.line((tuple(here[i, j]), tuple(tail[i, j])), fill=2 if self.tint[i] < accent else 1)
 
 
-def hair_points(light, cover, count, x_max):
-    y, x = np.nonzero((light < 0.22) & (cover > 0.6))
-    ok = (y < 168 * ZOOM) & (x < x_max * ZOOM)
-    pick = rng.integers(0, ok.sum(), count)
-    return np.stack([x[ok][pick], y[ok][pick]], 1) / ZOOM
+class Planet:
+    """A lit, slowly turning sphere whose dark side crumbles away."""
+
+    def __init__(self):
+        y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
+        u = (x / ZOOM - PLANET[0]) / RADIUS
+        v = (y / ZOOM - PLANET[1]) / RADIUS
+        self.disc = u ** 2 + v ** 2 < 1
+        w = np.sqrt(np.clip(1 - u ** 2 - v ** 2, 0, 1))
+        self.lat = np.arcsin(np.clip(v * 0.95 + u * 0.3, -1, 1))
+        self.lon = np.arctan2(u * 0.95 - v * 0.3, w + 1e-6)
+        self.light = np.clip(0.74 * u - 0.36 * v + 0.57 * w, 0, 1)
+        self.threshold = (np.tile(BAYER, (HEIGHT // 8 + 1, WIDTH // 8 + 1))[:HEIGHT, :WIDTH] + 0.5) / 64
+        # Each pixel survives only up to its own distance into the dark side.
+        self.whole = rng.random(u.shape) < np.clip((u + 0.72) / 0.5, 0, 1)
+
+    def pixels(self, f):
+        lon = FOLDS * (self.lon - 2 * math.pi * f / FRAMES / FOLDS)
+        lat = self.lat
+        # Cloud bands, bent by waves that travel with the surface.
+        bend = 0.13 * np.sin(lon + 3 * lat) + 0.07 * np.sin(2 * lon - 7 * lat + 1)
+        bands = np.sin(11 * (lat + bend)) + 0.5 * np.sin(23 * (lat + 0.6 * bend) + 2)
+        storm = np.exp(-((np.sin((lon - 1) / 2) / 0.42) ** 2 + ((lat - 0.38) / 0.13) ** 2))
+        tone = self.light ** 0.9 * (0.80 + 0.24 * bands) * (1 - 0.8 * storm)
+        return self.disc & self.whole & (np.clip(tone, 0, 0.97) > self.threshold)
 
 
-def hair_stream(light, cover):
-    """Ribbons of hair blown to the left edge, with dark gaps between them."""
-    ribbons = 9
-    starts = hair_points(light, cover, 2100, 330)
-    # Higher roots feed higher ribbons, so the ribbons do not cross.
-    order = np.argsort(starts[:, 1] - 0.25 * starts[:, 0] + rng.normal(0, 9, len(starts)))
+def draw_ring(d, f, front):
+    for start, radius, size, accent in RING:
+        for j in range(12):
+            angle = start + 2 * math.pi * (j + f / FRAMES) / 12
+            if (math.sin(angle) > 0) != front:
+                continue
+            x, y = radius * math.cos(angle), radius * RING_FLATTEN * math.sin(angle)
+            px = (PLANET[0] + x * math.cos(RING_TILT) - y * math.sin(RING_TILT)) * ZOOM
+            py = (PLANET[1] + x * math.sin(RING_TILT) + y * math.cos(RING_TILT)) * ZOOM
+            d.line((px, py, px + size, py - 0.3 * size), fill=2 if accent else 1)
+
+
+# Two bands of ring particles with a gap between them.
+RING = [(rng.uniform(0, 2 * math.pi), radius, rng.uniform(0, 2.5), rng.random() < 0.85)
+        for radius in np.concatenate([rng.uniform(84, 97, 95), rng.uniform(102, 111, 60)])]
+
+
+def dissolve_stream():
+    """Ribbons torn off the dark side, with gaps between them."""
+    ribbons, count = 9, 2100
     paths = []
-    for rank, index in enumerate(order):
-        sx, sy = starts[index]
-        ribbon = rank * ribbons // len(starts)
+    for index in range(count):
+        ribbon = index * ribbons // count
         middle = (ribbon + 0.5) / ribbons
         offset = rng.normal(0, 1)
-        end = (-14, -48 + 262 * middle + 6.2 * offset)
-        near = (sx - 45, sy - 14 + 14 * middle + 2 * offset)
-        far = (92 + 10 * offset, -8 + 188 * middle + 4.6 * offset + 12 * math.sin(ribbon * 2.1))
-        paths.append([(sx, sy), near, far, end])
-    return Stream(paths, 5, (0.5, 4.5), fade_in=0.42)
-
-
-def shoulder_stream():
-    """The left shoulder dissolves into a low, wide drift."""
-    paths = []
-    for _ in range(560):
-        spread = rng.normal(0, 1)
-        sx, sy = rng.uniform(165, 270), rng.uniform(166, 206)
-        paths.append([(sx, sy), (sx - 40, sy + 4), (80, 188 + 9 * spread), (-14, 196 + 12 * spread)])
-    return Stream(paths, 4, (0.5, 4.2))
+        v = np.clip(2 * middle - 1 + 0.08 * offset, -0.98, 0.98)
+        edge = math.sqrt(1 - v * v)
+        u = rng.uniform(-edge, -edge + 0.55)
+        sx, sy = PLANET[0] + RADIUS * u, PLANET[1] + RADIUS * v
+        paths.append([(sx, sy), (sx - 48, sy - 8 + 16 * middle + 2 * offset),
+                      (92 + 10 * offset, -4 + 190 * middle + 4.6 * offset + 12 * math.sin(ribbon * 2.1)),
+                      (-14, -48 + 290 * middle + 6.2 * offset)])
+    return Stream(paths, 5, (0.5, 4.5))
 
 
 def arm_stream():
-    """The right shoulder reaches out and narrows into a palm under the drone."""
+    """A stream leaves the underside and narrows into a palm under the drone."""
     dx, dy = DRONE
     paths = []
     for _ in range(760):
         spread = rng.normal(0, 1)
-        sx, sy = rng.uniform(275, 372), rng.uniform(164, 208)
-        paths.append([(sx, sy), (sx + 45, sy + 8 + 3 * spread),
-                      (dx - 62, dy + 62 + 9 * spread), (dx + rng.normal(2, 15), dy + 33 + 2.2 * spread)])
+        angle = rng.uniform(0.25, 0.8) * math.pi
+        depth = rng.uniform(0.86, 1.0)
+        sx, sy = PLANET[0] + RADIUS * depth * math.cos(angle), PLANET[1] + RADIUS * depth * math.sin(angle)
+        paths.append([(sx, sy), (sx + 50, sy + 34 + 6 * spread),
+                      (dx - 66, dy + 72 + 9 * spread), (dx + rng.normal(2, 15), dy + 33 + 2.2 * spread)])
     return Stream(paths, 4, (0.5, 4.0))
 
 
@@ -158,7 +165,7 @@ def draw_drone(d, f):
     d.line((x - 13, y + 3, x + 13, y + 3), fill=0)
     d.ellipse((x - 5, y + 5, x + 5, y + 15), fill=1)
     d.ellipse((x - 2, y + 8, x + 2, y + 12), fill=0)
-    d.point((x + 1, y + 9), fill=1)
+    d.point((x + 1, y + 9), fill=2)
     for side in (-1, 1):
         hub = x + side * 41
         d.line((x + side * 14, y - 1, hub, y - 9), fill=1, width=3)
@@ -174,35 +181,37 @@ def draw_drone(d, f):
     for k in range(24):
         angle = 2 * math.pi * (k + f / FRAMES) / 24
         px, py = x + 76 * math.cos(angle), y - 2 + 18 * math.sin(angle)
-        d.line((px, py, px + 1, py), fill=1)
+        d.line((px, py, px + 1, py), fill=2)
 
 
 def main():
-    light, cover = load_portrait()
-    still = still_portrait(light, cover)
-    # Streams pass behind the face: this is where they must not be drawn.
-    y, x = np.mgrid[0:HEIGHT, 0:WIDTH]
-    face = Image.fromarray(((light > 0.30) & (cover > 0.6) & (y < 172 * ZOOM)).astype(np.uint8) * 255)
-    face = np.asarray(face.resize((WIDTH // 4, HEIGHT // 4), Image.BOX).resize((WIDTH, HEIGHT), Image.BILINEAR)) > 110
+    planet = Planet()
+    dissolve, arm, rain = dissolve_stream(), arm_stream(), rain_stream()
+    stars = [(rng.uniform(0, WIDTH), rng.uniform(0, HEIGHT), rng.integers(0, FRAMES)) for _ in range(60)]
+    solid = planet.disc & planet.whole
 
-    streams = [hair_stream(light, cover), shoulder_stream(), arm_stream(), rain_stream()]
-    dust = [(rng.uniform(450, WIDTH), rng.uniform(0, HEIGHT), rng.integers(0, FRAMES)) for _ in range(26)]
-
+    flat = [channel for color in PALETTE for channel in bytes.fromhex(color[1:])]
     frames = []
     for f in range(FRAMES):
-        layer = Image.new("1", (WIDTH, HEIGHT))
-        d = ImageDraw.Draw(layer)
-        for stream in streams:
-            stream.draw(d, f)
-        for dx, dy, start in dust:
-            if (f - start) % FRAMES < 9:
-                d.point((dx + ((f - start) % FRAMES) * 0.4, dy), fill=1)
-        pixels = (np.asarray(layer) & ~face) | still
-        front = Image.fromarray(pixels.astype(np.uint8))
-        draw_drone(ImageDraw.Draw(front), f)
-        front = front.convert("P")
-        front.putpalette([0, 0, 0, *INK])
-        frames.append(front.resize((WIDTH * SCALE, HEIGHT * SCALE), Image.NEAREST))
+        back = Image.new("L", (WIDTH, HEIGHT))
+        d = ImageDraw.Draw(back)
+        for sx, sy, start in stars:
+            if (f - start) % FRAMES < FRAMES * 0.6 and sx > 1.5 * PLANET[0]:
+                d.point((sx, sy), fill=1)
+        draw_ring(d, f, front=False)
+        dissolve.draw(d, f, accent=0.10)
+        pixels = np.where(solid, 0, np.asarray(back))
+        pixels = np.where(planet.pixels(f), 1, pixels)
+
+        image = Image.fromarray(pixels.astype(np.uint8))
+        d = ImageDraw.Draw(image)
+        arm.draw(d, f, accent=0.10)
+        rain.draw(d, f, accent=0.3)
+        draw_ring(d, f, front=True)
+        draw_drone(d, f)
+        image = image.convert("P")
+        image.putpalette(flat)
+        frames.append(image.resize((WIDTH * SCALE, HEIGHT * SCALE), Image.NEAREST))
     frames[0].save(OUT, save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, optimize=False)
 
 

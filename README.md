@@ -1,4 +1,4 @@
-<img width="840" alt="Animation in black, white and purple: a ringed planet dissolves into particles, and one stream carries a drone" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/planet.gif">
+<img width="840" alt="Animation in black, red, orange and yellow: a burning eye over a dark tower sheds embers towards a wizard holding up a light" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/eye.gif">
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/portrait-dark.svg"><img width="330" alt="Portrait of Sebastián Mayorga" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/portrait-light.svg"></picture>

@@ -1,3 +1,5 @@
+<img width="840" alt="Pixel-art animation of Sebastián working on a laptop at night, with a drone outside the window and a model training on the monitor" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/banner.gif">
+
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/portrait-dark.svg"><img width="330" alt="Portrait of Sebastián Mayorga" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/portrait-light.svg"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/info-dark.svg"><img width="506" alt="Sebastián Mayorga, Presales Solution Architect at HPE Mexico, moving into data science and ML" src="https://raw.githubusercontent.com/SebMay99/SebMay99/main/assets/info-light.svg"></picture>
